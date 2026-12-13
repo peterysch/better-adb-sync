@@ -41,8 +41,11 @@ class LocalFileSystem(FileSystem):
     def normpath(self, path: str) -> str:
         return os.path.normpath(path)
 
-    def push_file_here(self, source: str, destination: str, show_progress: bool = False) -> None:
-        adb_cmd = self.adb_arguments + ["pull", source, destination]
+    def push_file_here(self, source: str, destination: str, show_progress: bool = False, preserve: bool = False) -> None:
+        adb_cmd = self.adb_arguments + ["pull"]
+        if preserve:
+            adb_cmd.append("-a")
+        adb_cmd.extend([source, destination])
         try:
             if show_progress:
                 subprocess.check_output(adb_cmd)

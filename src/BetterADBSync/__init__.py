@@ -518,6 +518,10 @@ def main():
 
     if tree_copy is not None:
         logging.info("Copying copy tree")
+        preserve = args.preserve
+        if preserve and args.direction == "push":
+            logging.warning("Ignoring -a/--preserve for push (only supported for pull)")
+            preserve = False
         fs_destination.push_tree_here(
             path_source,
             fs_destination.split(path_source)[1] if isinstance(tree_copy, tuple) else ".",
@@ -525,7 +529,8 @@ def main():
             path_destination,
             fs_source,
             dry_run = args.dry_run,
-            show_progress = args.show_progress
+            show_progress = args.show_progress,
+            preserve = preserve
         )
     else:
         logging.info("Empty copy tree")

@@ -17,6 +17,7 @@ class Args:
     delete_excluded: bool
     force: bool
     show_progress: bool
+    preserve: bool
     adb_encoding: str
     skip_permission_denied: bool
 
@@ -32,7 +33,7 @@ class Args:
     direction_pull_android: Optional[str]
     direction_pull_local: Optional[str]
 
-def get_cli_args(docstring: str, version: str) -> Args:
+def get_cli_args(docstring: str, version: str, argv: Optional[List[str]] = None) -> Args:
     help_text = '''
     Better ADB Sync - Get latest version from https://github.com/jpstotz/better-adb-sync
     '''
@@ -106,6 +107,12 @@ def get_cli_args(docstring: str, version: str) -> Args:
         action = "store_true",
         dest = "show_progress"
     )
+    parser.add_argument("-a", "--preserve",
+        help = "Preserve file timestamp and mode when pulling (passes -a to 'adb pull')",
+        action = "store_true",
+        dest = "preserve",
+        default = False
+    )
     parser.add_argument("--adb-encoding",
         help = "Which encoding to use when talking to adb. Defaults to UTF-8. Relevant to GitHub issue https://github.com/jb2170/better-adb-sync/issues/22",
         dest = "adb_encoding",
@@ -161,6 +168,12 @@ def get_cli_args(docstring: str, version: str) -> Args:
     parser_direction_pull = parser_direction.add_parser("pull",
         help = "Pull from phone to computer"
     )
+    parser_direction_pull.add_argument("-a", "--preserve",
+        help = "Preserve file timestamp and mode (passes -a to 'adb pull')",
+        action = "store_true",
+        dest = "preserve",
+        default = argparse.SUPPRESS
+    )
     parser_direction_pull.add_argument("direction_pull_android",
         metavar = "ANDROID",
         help = "Android path"
@@ -170,7 +183,7 @@ def get_cli_args(docstring: str, version: str) -> Args:
         help = "Local path"
     )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.direction == "push":
         args_direction_ = (
@@ -200,6 +213,7 @@ def get_cli_args(docstring: str, version: str) -> Args:
         args.delete_excluded,
         args.force,
         args.show_progress,
+        args.preserve,
         args.adb_encoding,
         args.skip_permission_denied,
 

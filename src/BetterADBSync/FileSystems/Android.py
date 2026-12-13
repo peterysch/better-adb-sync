@@ -5,10 +5,9 @@ import os
 import re
 import stat
 import shlex
-import datetime
 import subprocess
 
-from .date_utils import datetime_string_to_posix_timestamp
+from .date_utils import datetime_string_to_posix_timestamp, posix_timestamp_to_local_datetime
 from ..SAOLogging import logging_fatal
 
 from .Base import FileSystem
@@ -223,9 +222,8 @@ class AndroidFileSystem(FileSystem):
                 yield self.ls_to_stat(line)
 
     def utime(self, path: str, times: Tuple[int, int]) -> None:
-        base = datetime.datetime(1970, 1, 1)
-        atime = (base + datetime.timedelta(seconds=times[0])).strftime("%Y%m%d%H%M")
-        mtime = (base + datetime.timedelta(seconds=times[1])).strftime("%Y%m%d%H%M")
+        atime = posix_timestamp_to_local_datetime(times[0]).strftime("%Y%m%d%H%M")
+        mtime = posix_timestamp_to_local_datetime(times[1]).strftime("%Y%m%d%H%M")
         for line in self.adb_shell(["touch", "-at", atime, "-mt", mtime, path]):
             self.line_not_captured(line)
 
@@ -243,7 +241,7 @@ class AndroidFileSystem(FileSystem):
     def normpath(self, path: str) -> str:
         return os.path.normpath(path).replace("\\", "/")
 
-    def push_file_here(self, source: str, destination: str, show_progress: bool = False) -> None:
+    def push_file_here(self, source: str, destination: str, show_progress: bool = False, preserve: bool = False) -> None:
         if show_progress:
             kwargs_call = {}
         else:
