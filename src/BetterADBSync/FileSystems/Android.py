@@ -241,7 +241,7 @@ class AndroidFileSystem(FileSystem):
     def normpath(self, path: str) -> str:
         return os.path.normpath(path).replace("\\", "/")
 
-    def push_file_here(self, source: str, destination: str, show_progress: bool = False, preserve: bool = False) -> None:
+    def push_file_here(self, source: str, destination: str, show_progress: bool = False, preserve: bool = False, no_compress: bool = False) -> None:
         if show_progress:
             kwargs_call = {}
         else:

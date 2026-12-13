@@ -18,6 +18,7 @@ class Args:
     force: bool
     show_progress: bool
     preserve: bool
+    no_compress: bool
     adb_encoding: str
     skip_permission_denied: bool
 
@@ -113,6 +114,12 @@ def get_cli_args(docstring: str, version: str, argv: Optional[List[str]] = None)
         dest = "preserve",
         default = False
     )
+    parser.add_argument("-Z", "--no-compress",
+        help = "Disable compression when pulling (passes -Z to 'adb pull')",
+        action = "store_true",
+        dest = "no_compress",
+        default = False
+    )
     parser.add_argument("--adb-encoding",
         help = "Which encoding to use when talking to adb. Defaults to UTF-8. Relevant to GitHub issue https://github.com/jb2170/better-adb-sync/issues/22",
         dest = "adb_encoding",
@@ -174,6 +181,12 @@ def get_cli_args(docstring: str, version: str, argv: Optional[List[str]] = None)
         dest = "preserve",
         default = argparse.SUPPRESS
     )
+    parser_direction_pull.add_argument("-Z", "--no-compress",
+        help = "Disable compression (passes -Z to 'adb pull')",
+        action = "store_true",
+        dest = "no_compress",
+        default = argparse.SUPPRESS
+    )
     parser_direction_pull.add_argument("direction_pull_android",
         metavar = "ANDROID",
         help = "Android path"
@@ -214,6 +227,7 @@ def get_cli_args(docstring: str, version: str, argv: Optional[List[str]] = None)
         args.force,
         args.show_progress,
         args.preserve,
+        args.no_compress,
         args.adb_encoding,
         args.skip_permission_denied,
 

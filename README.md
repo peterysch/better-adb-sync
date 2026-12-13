@@ -32,7 +32,7 @@ Full help is available with `$ adbsync --help`:
 
 ```
 adbsync --help
-usage: adbsync [-h] [--version] [--no-color] [-v | -q] [-n] [-L] [--exclude EXCLUDE] [--exclude-from EXCLUDE_FROM] [--del] [--delete-excluded] [--force] [--show-progress] [-a]
+usage: adbsync [-h] [--version] [--no-color] [-v | -q] [-n] [-L] [--exclude EXCLUDE] [--exclude-from EXCLUDE_FROM] [--del] [--delete-excluded] [--force] [--show-progress] [-a] [-Z]
                [--adb-encoding ADB_ENCODING] [--adb-bin ADB_BIN] [--adb-flag ADB_FLAG] [--adb-option OPTION VALUE]
                {push,pull} ...
 
@@ -51,6 +51,7 @@ options:
   --force               Allows files to overwrite folders and folders to overwrite files. This is false by default to prevent large scale accidents
   --show-progress       Show progress from 'adb push' and 'adb pull' commands
   -a, --preserve        Preserve file timestamp and mode when pulling (passes -a to 'adb pull')
+  -Z, --no-compress     Disable compression when pulling (passes -Z to 'adb pull')
   --adb-encoding ADB_ENCODING
                         Which encoding to use when talking to adb. Defaults to UTF-8. Relevant to GitHub issue #22
 
@@ -89,6 +90,7 @@ The reason for the rewrite is to
 - `--exclude` can be used many times. Each should be a `fnmatch` pattern relative to the source. These patterns will be ignored unless `--delete-excluded` is specified.
 - `--exclude-from` can be used many times. Each should be a filename of a file containing `fnmatch` patterns relative to the source.
 - `-a`, `--preserve` (also accepted on `pull`, e.g. `adbsync pull -a ANDROID LOCAL`) passes `-a` to `adb pull` so file timestamps and modes are preserved.
+- `-Z`, `--no-compress` (also accepted on `pull`, e.g. `adbsync pull -Z ANDROID LOCAL`) passes `-Z` to `adb pull` to disable compression.
 
 ## Possible future TODOs
 

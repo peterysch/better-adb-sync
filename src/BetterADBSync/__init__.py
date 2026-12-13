@@ -522,6 +522,10 @@ def main():
         if preserve and args.direction == "push":
             logging.warning("Ignoring -a/--preserve for push (only supported for pull)")
             preserve = False
+        no_compress = args.no_compress
+        if no_compress and args.direction == "push":
+            logging.warning("Ignoring -Z/--no-compress for push (only supported for pull)")
+            no_compress = False
         fs_destination.push_tree_here(
             path_source,
             fs_destination.split(path_source)[1] if isinstance(tree_copy, tuple) else ".",
@@ -530,7 +534,8 @@ def main():
             fs_source,
             dry_run = args.dry_run,
             show_progress = args.show_progress,
-            preserve = preserve
+            preserve = preserve,
+            no_compress = no_compress
         )
     else:
         logging.info("Empty copy tree")

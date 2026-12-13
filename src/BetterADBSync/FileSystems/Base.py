@@ -83,7 +83,8 @@ class FileSystem:
         fs_source: FileSystem,
         dry_run: bool = True,
         show_progress: bool = False,
-        preserve: bool = False
+        preserve: bool = False,
+        no_compress: bool = False
         ) -> None:
         if isinstance(tree, tuple):
             if dry_run:
@@ -92,7 +93,13 @@ class FileSystem:
                 if not show_progress:
                     # log this instead of letting adb display output
                     logging.info(f"{relative_tree_path}")
-                self.push_file_here(tree_path, destination_root, show_progress = show_progress, preserve = preserve)
+                self.push_file_here(
+                    tree_path,
+                    destination_root,
+                    show_progress = show_progress,
+                    preserve = preserve,
+                    no_compress = no_compress
+                )
                 if not preserve:
                     self.utime(destination_root, tree)
         elif isinstance(tree, dict):
@@ -112,7 +119,8 @@ class FileSystem:
                     fs_source,
                     dry_run = dry_run,
                     show_progress = show_progress,
-                    preserve = preserve
+                    preserve = preserve,
+                    no_compress = no_compress
                 )
         else:
             raise NotImplementedError
@@ -153,5 +161,5 @@ class FileSystem:
     def normpath(self, path: str) -> str:
         raise NotImplementedError
 
-    def push_file_here(self, source: str, destination: str, show_progress: bool = False, preserve: bool = False) -> None:
+    def push_file_here(self, source: str, destination: str, show_progress: bool = False, preserve: bool = False, no_compress: bool = False) -> None:
         raise NotImplementedError

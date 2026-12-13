@@ -18,6 +18,41 @@ class ArgParsingPreserveTest(unittest.TestCase):
         args = get_cli_args("desc", "1.0", ["pull", "/sdcard/a", "local"])
         self.assertEqual(args.direction, "pull")
         self.assertFalse(args.preserve)
+        self.assertFalse(args.no_compress)
+
+    def test_pull_subcommand_no_compress_short_flag(self):
+        args = get_cli_args("desc", "1.0", ["pull", "-Z", "/sdcard/a", "local"])
+        self.assertEqual(args.direction, "pull")
+        self.assertFalse(args.preserve)
+        self.assertTrue(args.no_compress)
+
+    def test_pull_subcommand_no_compress_long_flag(self):
+        args = get_cli_args("desc", "1.0", ["pull", "--no-compress", "/sdcard/a", "local"])
+        self.assertEqual(args.direction, "pull")
+        self.assertTrue(args.no_compress)
+
+    def test_top_level_no_compress_short_flag_pull(self):
+        args = get_cli_args("desc", "1.0", ["-Z", "pull", "/sdcard/a", "local"])
+        self.assertEqual(args.direction, "pull")
+        self.assertTrue(args.no_compress)
+
+    def test_top_level_no_compress_long_flag_pull(self):
+        args = get_cli_args("desc", "1.0", ["--no-compress", "pull", "/sdcard/a", "local"])
+        self.assertEqual(args.direction, "pull")
+        self.assertTrue(args.no_compress)
+
+    def test_pull_combined_preserve_and_no_compress(self):
+        for argv in (
+            ["pull", "-a", "-Z", "/sdcard/a", "local"],
+            ["pull", "-aZ", "/sdcard/a", "local"],
+            ["-Z", "pull", "-Z", "/sdcard/a", "local"],
+        ):
+            with self.subTest(argv=argv):
+                args = get_cli_args("desc", "1.0", argv)
+                self.assertEqual(args.direction, "pull")
+                self.assertTrue(args.no_compress)
+                if "-a" in argv or "-aZ" in argv:
+                    self.assertTrue(args.preserve)
 
     def test_pull_subcommand_short_flag(self):
         args = get_cli_args("desc", "1.0", ["pull", "-a", "/sdcard/a", "local"])
@@ -48,15 +83,25 @@ class ArgParsingPreserveTest(unittest.TestCase):
         args = get_cli_args("desc", "1.0", ["push", "local", "/sdcard/a"])
         self.assertEqual(args.direction, "push")
         self.assertFalse(args.preserve)
+        self.assertFalse(args.no_compress)
 
     def test_push_top_level_flag(self):
         args = get_cli_args("desc", "1.0", ["-a", "push", "local", "/sdcard/a"])
         self.assertEqual(args.direction, "push")
         self.assertTrue(args.preserve)
 
+    def test_push_top_level_no_compress_flag(self):
+        args = get_cli_args("desc", "1.0", ["-Z", "push", "local", "/sdcard/a"])
+        self.assertEqual(args.direction, "push")
+        self.assertTrue(args.no_compress)
+
     def test_push_subcommand_flag_rejected(self):
         with self.assertRaises(SystemExit):
             get_cli_args("desc", "1.0", ["push", "-a", "local", "/sdcard/a"])
+
+    def test_push_subcommand_no_compress_flag_rejected(self):
+        with self.assertRaises(SystemExit):
+            get_cli_args("desc", "1.0", ["push", "-Z", "local", "/sdcard/a"])
 
 
 class LocalPushFileHerePreserveTest(unittest.TestCase):
@@ -86,6 +131,37 @@ class LocalPushFileHerePreserveTest(unittest.TestCase):
         self.fs.push_file_here("/sdcard/file.txt", "local/file.txt", show_progress=True, preserve=True)
         mock_check_output.assert_called_once_with(
             ["adb", "pull", "-a", "/sdcard/file.txt", "local/file.txt"]
+        )
+
+    @patch("BetterADBSync.FileSystems.Local.subprocess.run")
+    def test_pull_with_no_compress_only(self, mock_run):
+        self.fs.push_file_here(
+            "/sdcard/file.txt", "local/file.txt", show_progress=False, preserve=False, no_compress=True
+        )
+        mock_run.assert_called_once_with(
+            ["adb", "pull", "-Z", "/sdcard/file.txt", "local/file.txt"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    @patch("BetterADBSync.FileSystems.Local.subprocess.run")
+    def test_pull_with_preserve_and_no_compress_no_progress(self, mock_run):
+        self.fs.push_file_here(
+            "/sdcard/file.txt", "local/file.txt", show_progress=False, preserve=True, no_compress=True
+        )
+        mock_run.assert_called_once_with(
+            ["adb", "pull", "-a", "-Z", "/sdcard/file.txt", "local/file.txt"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    @patch("BetterADBSync.FileSystems.Local.subprocess.check_output")
+    def test_pull_with_preserve_and_no_compress_and_progress(self, mock_check_output):
+        self.fs.push_file_here(
+            "/sdcard/file.txt", "local/file.txt", show_progress=True, preserve=True, no_compress=True
+        )
+        mock_check_output.assert_called_once_with(
+            ["adb", "pull", "-a", "-Z", "/sdcard/file.txt", "local/file.txt"]
         )
 
 
@@ -149,6 +225,60 @@ class PushTreeHerePreserveTest(unittest.TestCase):
         self.assertEqual(fs.push_file_here.call_count, 2)
         for c in fs.push_file_here.call_args_list:
             self.assertEqual(c.kwargs["preserve"], True)
+        fs.utime.assert_not_called()
+
+    def test_push_tree_here_with_no_compress_only_calls_utime(self):
+        fs, src_fs = self._make_fs()
+        tree = {
+            ".": (1000, 1000),
+            "root.txt": (1700000040, 1700000040),
+            "sub": {
+                ".": (1000, 1000),
+                "nested.txt": (1700000100, 1700000100),
+            },
+        }
+        fs.push_tree_here(
+            "/sdcard/src",
+            ".",
+            tree,
+            "dst",
+            src_fs,
+            dry_run=False,
+            show_progress=False,
+            preserve=False,
+            no_compress=True,
+        )
+        self.assertEqual(fs.push_file_here.call_count, 2)
+        for c in fs.push_file_here.call_args_list:
+            self.assertEqual(c.kwargs["preserve"], False)
+            self.assertEqual(c.kwargs["no_compress"], True)
+        self.assertEqual(fs.utime.call_count, 2)
+
+    def test_push_tree_here_with_preserve_and_no_compress_skips_utime(self):
+        fs, src_fs = self._make_fs()
+        tree = {
+            ".": (1000, 1000),
+            "root.txt": (1700000040, 1700000040),
+            "sub": {
+                ".": (1000, 1000),
+                "nested.txt": (1700000100, 1700000100),
+            },
+        }
+        fs.push_tree_here(
+            "/sdcard/src",
+            ".",
+            tree,
+            "dst",
+            src_fs,
+            dry_run=False,
+            show_progress=False,
+            preserve=True,
+            no_compress=True,
+        )
+        self.assertEqual(fs.push_file_here.call_count, 2)
+        for c in fs.push_file_here.call_args_list:
+            self.assertEqual(c.kwargs["preserve"], True)
+            self.assertEqual(c.kwargs["no_compress"], True)
         fs.utime.assert_not_called()
 
 
